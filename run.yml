@@ -1,49 +1,9 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
+# Ansible Facts profiler of Eclipse SLM (playbook contract 1.0 of the ansible_service).
+# Gathers the Ansible facts of every host in the group `ssh`, converts them into an AAS submodel and returns it with
+# set_stats (`profiler_submodels.<resource_id>`). Resource Management stores the submodel in the AAS of the resource.
+- name: Profile Ansible facts
+  hosts: ssh
   gather_facts: true
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: profiler-inventory-helper
-    - name: Union Node
-      ansible.builtin.set_fact:
-        nodes: "{{ nodes | union(nodes) }}"
-
-# gather_facts:
-- name: Gather facts from util server
-  hosts: all
-  gather_facts: true
-
-- name: "Add Service to facts"
-  hosts: localhost
-  tasks:
-
-    - name: Set aas_repository
-      ansible.builtin.set_fact:
-        aas_repository_host: "aas-environment"
-        aas_repository_port: 8081
-      when: (aas_repository_host is not defined) or (aas_repository_host | length == 0)
-
-    - name: Set aas_registry
-      ansible.builtin.set_fact:
-        aas_registry_host: "aas-registry"
-        aas_registry_port: 8082
-      when: (aas_registry_host is not defined) or (aas_registry_host | length == 0)
-
-    - name: Set submodel_registry
-      ansible.builtin.set_fact:
-        submodel_registry_host: "submodel-registry"
-        submodel_registry_port: 8083
-      when: (submodel_registry_host is not defined) or (submodel_registry_host | length == 0)
-
-    - name: Set submodel_repository
-      ansible.builtin.set_fact:
-        submodel_repository_host: "aas-environment"
-        submodel_repository_port: 8081
-      when: (submodel_repository_host is not defined) or (submodel_repository_port | length == 0)
-
-    - name: "Include ansible-facts"
-      ansible.builtin.include_role:
-        name: "ansible-facts"
+  roles:
+    - role: ansible-facts

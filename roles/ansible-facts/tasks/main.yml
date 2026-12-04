@@ -1,26 +1,28 @@
 ---
-
-# tasks file for ansible-facts
-- name: Check input parameter
+- name: Check that the host is an SLM resource
   ansible.builtin.assert:
     that:
-      - (aas_repository_host is defined) and (aas_repository_port is defined)
-      - (aas_registry_host is defined) and (aas_registry_port is defined)
-      - (submodel_registry_host is defined) and (submodel_registry_port is defined)
+      - resource_id is defined
+      - resource_id | string | length > 0
+    fail_msg: "Host variable 'resource_id' is missing (set by the SLM ansible_service for every target host)"
+    quiet: true
 
-- name: "Set AAS Repository URL to 'http://{{ aas_repository_host }}:{{aas_repository_port}}{{ aas_repository_path }}'"
+- name: Drop facts of virtual network interfaces
   ansible.builtin.set_fact:
-    aas_repository_url: "http://{{ aas_repository_host }}:{{aas_repository_port}}{{ aas_repository_path }}"
+    ansible_facts_profile: >-
+      {{ ansible_facts | dict2items | rejectattr('key', 'match', ansible_facts_exclude_pattern) | items2dict
+         | combine({'interfaces': ansible_facts.interfaces | default([]) | reject('match', ansible_facts_exclude_pattern) | list}) }}
 
-- name: "Set AAS Registry URL to 'http://{{ aas_registry_host }}:{{aas_registry_port}}{{ aas_registry_path }}'"
-  ansible.builtin.set_fact:
-    aas_registry_url: "http://{{ aas_registry_host }}:{{aas_registry_port}}{{ aas_registry_path }}"
+- name: Convert facts to an AAS submodel
+  slm.aas.convert_to_sm:
+    id: "{{ ansible_facts_submodel_id_short }}-{{ resource_id }}"
+    id_short: "{{ ansible_facts_submodel_id_short }}"
+    semantic: "{{ ansible_facts_semantic_id }}"
+    facts: "{{ ansible_facts_profile }}"
+  delegate_to: localhost
+  register: ansible_facts_convert_result
 
-- name: "Set AAS Submodel URL to 'http://{{ submodel_registry_host }}:{{submodel_registry_port}}{{ submodel_registry_path }}'"
-  ansible.builtin.set_fact:
-    aas_submodel_url: "http://{{ submodel_registry_host }}:{{submodel_registry_port}}{{ submodel_registry_path }}"
-
-- name: "Add Facts for Nodes"
-  include_tasks: helper/add_fact.yml
-  loop: "{{ nodes }}"
-
+- name: Return the submodel to the SLM
+  ansible.builtin.set_stats:
+    data:
+      profiler_submodels: "{{ {resource_id | string: [ansible_facts_convert_result.submodel]} }}"
