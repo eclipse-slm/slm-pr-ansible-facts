@@ -1,0 +1,6 @@
+---
+# Collections used by the playbooks; the execution environment (execution-environment/requirements.yml) contains them.
+collections:
+  - name: https://github.com/eclipse-slm/ansible-collection-aas.git
+    type: git
+    version: 1.0.0

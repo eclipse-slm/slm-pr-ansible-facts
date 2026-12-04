@@ -26,3 +26,5 @@
 
 .venv
 facts.json
+# local test output
+*.retry
