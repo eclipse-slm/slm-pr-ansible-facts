@@ -78,7 +78,7 @@ in the directory `execution-environment/`:
   `roles.yml` (no roles). Keep `requirements.yml` in sync with `collections/requirements.yml`.
 
 The image is built by the workflow `.github/workflows/build-execution-environment.yml` (reusable workflow of
-`eclipse-slm/slm`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts:X.Y.Z`, the
+`eclipse-slm/slm-ansible-service`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts:X.Y.Z`, the
 branch `main` builds `:main`, pull requests only build.
 
 ## Compatibility
