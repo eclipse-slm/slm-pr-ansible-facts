@@ -21,6 +21,9 @@ administration shell of the resource.
 
 The submodel has the idShort `AnsibleFacts` and the id `AnsibleFacts-<resource_id>` (Resource Management only accepts
 submodels whose id is `<idShort>-<resource_id>`). The playbook does not access Consul, Vault or the AAS servers.
+The `valueType` of a property follows the Python type of the fact (`xs:boolean`, `xs:integer`, `xs:float`, otherwise
+`xs:string`); with ansible-core 2.22 the fact `devices.<device>.sectors` is an integer (`xs:integer`, it was a string
+with ansible-core 2.17).
 
 The ansible_service of the SLM drops a job result (`artifactData`) larger than 1 MiB. A typical host produces 50 to
 150 KB; every virtual interface adds about 2 KB, which is why they are dropped.
@@ -71,9 +74,9 @@ packages of `execution-environment/requirements.txt` locally. `ANSIBLE_SHOW_CUST
 The playbook runs in its own execution environment image `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts`, defined
 in the directory `execution-environment/`:
 
-- `Dockerfile`: starts from the Eclipse SLM base image `ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` (pinned via
-  `ARG BASE_IMAGE`; the base image is versioned independently of the SLM) and installs the files below; nothing is
-  installed at job start.
+- `Dockerfile`: starts from the Eclipse SLM base image `ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1`
+  (ansible-core 2.22, Python 3.13; pinned via `ARG BASE_IMAGE`; the base image is versioned independently of the SLM)
+  and installs the files below; nothing is installed at job start.
 - `requirements.txt` (Python packages: `basyx-python-sdk`, `requests`), `requirements.yml` (collection `slm.aas`),
   `roles.yml` (no roles). Keep `requirements.yml` in sync with `collections/requirements.yml`.
 
