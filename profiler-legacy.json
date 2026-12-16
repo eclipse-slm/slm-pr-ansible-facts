@@ -1,0 +1,14 @@
+{
+  "id": "e8b2a5cd-8de8-4230-8ae2-db6f88c7547e",
+  "name": "ansible-facts-legacy",
+  "playbookContract": "1.0",
+  "action": {
+    "actionClass": "AnsibleAction",
+    "actionType": "RUN",
+    "image": "ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy:${profiler.version}",
+    "playbook": "run-legacy.yml",
+    "connectionTypes": [
+      "ssh"
+    ]
+  }
+}

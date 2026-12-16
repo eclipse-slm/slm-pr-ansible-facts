@@ -21,3 +21,12 @@ jobs:
     permissions:
       contents: read
       packages: write
+  execution-environment-legacy:
+    # image of the legacy profile (profiler-legacy.json) on ee-base 2.16-1, for targets with Python 2.7 / 3.6
+    uses: eclipse-slm/slm-ansible-service/.github/workflows/build-execution-environment.yml@main
+    with:
+      image: ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy
+      context: execution-environment-legacy
+    permissions:
+      contents: read
+      packages: write

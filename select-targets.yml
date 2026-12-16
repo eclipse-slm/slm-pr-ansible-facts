@@ -1,0 +1,27 @@
+---
+# Selects the hosts a profile is for by the Python version of the target, so that the default profile (execution
+# environment on ansible-core 2.22, targets with Python >= 3.9) and the legacy profile (ansible-core 2.16, Python 2.7
+# or 3.6 - 3.8) each run on "their" hosts only: both profilers are started for every resource with an SSH access, the
+# other profile ends cleanly on a host that is not its own.
+#
+# The hosts end up in the groups profile_target_legacy / profile_target_default; the profile plays address
+# `ssh:&profile_target_<kind>`. `raw` needs no Python on the target.
+- name: Select the hosts of this profile
+  hosts: ssh
+  gather_facts: false
+  tasks:
+    - name: Read the Python 3 version of the target
+      ansible.builtin.raw: >-
+        python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo none
+      register: select_python3
+      changed_when: false
+
+    - name: Is the target a legacy target (no Python 3.9 or newer)?
+      ansible.builtin.set_fact:
+        select_target_is_legacy: >-
+          {{ (select_python3.stdout | trim | split('\n') | last | trim) == 'none'
+             or ((select_python3.stdout | trim | split('\n') | last | trim).split('.') | map('int') | list) < [3, 9] }}
+
+    - name: Group the hosts by the kind of target
+      ansible.builtin.group_by:
+        key: "profile_target_{{ 'legacy' if select_target_is_legacy | bool else 'default' }}"

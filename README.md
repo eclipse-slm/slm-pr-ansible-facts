@@ -41,6 +41,19 @@ When a profiler runs, Resource Management starts one job of the ansible_service 
 access (`ssh`). The job's inventory contains the resource in the group `ssh` with the host variable `resource_id`;
 Resource Management stores the returned submodel (create or replace) and references it from the AAS of the resource.
 
+## Legacy profile for old targets
+
+ansible-core 2.22 of the default execution environment needs Python 3.9 or newer on the target. Hosts with an older
+Python (Python 3.6 - 3.8, or only Python 2.7) are profiled by the second profile `ansible-facts-legacy`, defined by
+`profiler-legacy.json` (register it with the same repository URL and tag and the file path `profiler-legacy.json`;
+Resource Management reads `filePath` in the init file and in the git import). It runs `run-legacy.yml` in
+`ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy` (`execution-environment-legacy/`, FROM `ee-base:2.16-1`,
+ansible-core 2.16). Both profilers are started for every resource with an SSH access: `select-targets.yml` reads the
+Python 3 version of the target with `raw` (no Python needed) and puts the host into the group
+`profile_target_legacy` or `profile_target_default`; each profile runs on its own group only and ends cleanly on the
+other hosts. Python 3.4 does not work with any Ansible release: set `ansible_python_interpreter` of such a host to
+an installed `python2.7`.
+
 ## Usage without Eclipse SLM
 
 The playbook is a plain Ansible playbook. Put the target hosts into the group `ssh` and give each a `resource_id`:
@@ -82,7 +95,8 @@ in the directory `execution-environment/`:
 
 The image is built by the workflow `.github/workflows/build-execution-environment.yml` (reusable workflow of
 `eclipse-slm/slm-ansible-service`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts:X.Y.Z`, the
-branch `main` builds `:main`, pull requests only build.
+branch `main` builds `:main`, pull requests only build. The legacy image is built the same way from
+`execution-environment-legacy/` (second job of the workflow).
 
 ## Compatibility
 

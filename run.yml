@@ -2,8 +2,12 @@
 # Ansible Facts profiler of Eclipse SLM (playbook contract 1.0 of the ansible_service).
 # Gathers the Ansible facts of every host in the group `ssh`, converts them into an AAS submodel and returns it with
 # set_stats (`profiler_submodels.<resource_id>`). Resource Management stores the submodel in the AAS of the resource.
+# Hosts with Python older than 3.9 on the target are profiled by run-legacy.yml (profiler-legacy.json) instead.
+- name: Hosts of this profile
+  ansible.builtin.import_playbook: select-targets.yml
+
 - name: Profile Ansible facts
-  hosts: ssh
+  hosts: "ssh:&profile_target_default"
   gather_facts: true
   roles:
     - role: ansible-facts
