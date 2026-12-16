@@ -4,6 +4,9 @@
 - name: Hosts of this profile
   ansible.builtin.import_playbook: select-targets.yml
 
+- name: Python of the targets
+  ansible.builtin.import_playbook: legacy-python.yml
+
 - name: Profile Ansible facts
   hosts: "ssh:&profile_target_legacy"
   gather_facts: true
