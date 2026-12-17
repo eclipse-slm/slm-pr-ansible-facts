@@ -9,6 +9,25 @@
     "playbook": "run.yml",
     "connectionTypes": [
       "ssh"
+    ],
+    "images": [
+      {
+        "image": "ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts:${profiler.version}",
+        "requires": {
+          "python": [
+            ">=3.9"
+          ]
+        }
+      },
+      {
+        "image": "ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy:${profiler.version}",
+        "requires": {
+          "python": [
+            "2.7",
+            ">=3.6,<3.9"
+          ]
+        }
+      }
     ]
   }
 }

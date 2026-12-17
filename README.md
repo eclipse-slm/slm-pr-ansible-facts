@@ -41,6 +41,27 @@ When a profiler runs, Resource Management starts one job of the ansible_service 
 access (`ssh`). The job's inventory contains the resource in the group `ssh` with the host variable `resource_id`;
 Resource Management stores the returned submodel (create or replace) and references it from the AAS of the resource.
 
+## Target runtime probe and execution environment per device
+
+Two execution environments run the same playbook `run.yml` (`images` of the action in `profiler.json`):
+
+| Image | Dockerfile | ansible-core | Targets (`requires.python`) |
+|---|---|---|---|
+| `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts` | `execution-environment/` | 2.22 | Python >= 3.9 |
+| `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy` | `execution-environment-legacy/` (FROM `ee-base:2.16-1`) | 2.16 | Python 2.7 and 3.6 - 3.8 |
+
+Which one runs for a device is decided by Resource Management from the submodel `TargetRuntime` of the resource, written
+by the second profiler `target-runtime` (`profiler-probe.json`, playbook `probe.yml`, register it like `profiler.json`
+with the file path `profiler-probe.json`). The probe runs first on every new resource with an SSH access and only uses
+`raw`, so it needs no Python on the target and runs in the default image: it lists the Python interpreters with their
+versions (`python_interpreters`, `python_versions`), the operating system (`os_id`, `os_version_id`, `os_pretty_name`),
+`architecture`, `init_system` and `systemd_version`.
+
+`python-select.yml` (imported by `run.yml`) picks the Python of the target that the running ansible-core supports (2.16:
+2.7 and 3.6 - 3.12, from 2.17: >= 3.9) and sets `ansible_python_interpreter`, because the default discovery takes
+`/usr/bin/python3`, which is Python 3.4 / 3.5 on Raspbian 8 / 9. Python 3.4 and 3.5 do not work with any ansible-core:
+such a host needs an installed `python2.7`.
+
 ## Usage without Eclipse SLM
 
 The playbook is a plain Ansible playbook. Put the target hosts into the group `ssh` and give each a `resource_id`:
@@ -82,7 +103,8 @@ in the directory `execution-environment/`:
 
 The image is built by the workflow `.github/workflows/build-execution-environment.yml` (reusable workflow of
 `eclipse-slm/slm-ansible-service`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts:X.Y.Z`, the
-branch `main` builds `:main`, pull requests only build.
+branch `main` builds `:main`, pull requests only build. The legacy image is built the same way from
+`execution-environment-legacy/` (second job of the workflow).
 
 ## Compatibility
 
