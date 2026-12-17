@@ -41,18 +41,26 @@ When a profiler runs, Resource Management starts one job of the ansible_service 
 access (`ssh`). The job's inventory contains the resource in the group `ssh` with the host variable `resource_id`;
 Resource Management stores the returned submodel (create or replace) and references it from the AAS of the resource.
 
-## Legacy profile for old targets
+## Target runtime probe and execution environment per device
 
-ansible-core 2.22 of the default execution environment needs Python 3.9 or newer on the target. Hosts with an older
-Python (Python 3.6 - 3.8, or only Python 2.7) are profiled by the second profile `ansible-facts-legacy`, defined by
-`profiler-legacy.json` (register it with the same repository URL and tag and the file path `profiler-legacy.json`;
-Resource Management reads `filePath` in the init file and in the git import). It runs `run-legacy.yml` in
-`ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy` (`execution-environment-legacy/`, FROM `ee-base:2.16-1`,
-ansible-core 2.16). Both profilers are started for every resource with an SSH access: `select-targets.yml` reads the
-Python 3 version of the target with `raw` (no Python needed) and puts the host into the group
-`profile_target_legacy` or `profile_target_default`; each profile runs on its own group only and ends cleanly on the
-other hosts. Python 3.4 does not work with any Ansible release: set `ansible_python_interpreter` of such a host to
-an installed `python2.7`.
+Two execution environments run the same playbook `run.yml` (`images` of the action in `profiler.json`):
+
+| Image | Dockerfile | ansible-core | Targets (`requires.python`) |
+|---|---|---|---|
+| `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts` | `execution-environment/` | 2.22 | Python >= 3.9 |
+| `ghcr.io/eclipse-slm/ansible-ee-pr-ansible-facts-legacy` | `execution-environment-legacy/` (FROM `ee-base:2.16-1`) | 2.16 | Python 2.7 and 3.6 - 3.8 |
+
+Which one runs for a device is decided by Resource Management from the submodel `TargetRuntime` of the resource, written
+by the second profiler `target-runtime` (`profiler-probe.json`, playbook `probe.yml`, register it like `profiler.json`
+with the file path `profiler-probe.json`). The probe runs first on every new resource with an SSH access and only uses
+`raw`, so it needs no Python on the target and runs in the default image: it lists the Python interpreters with their
+versions (`python_interpreters`, `python_versions`), the operating system (`os_id`, `os_version_id`, `os_pretty_name`),
+`architecture`, `init_system` and `systemd_version`.
+
+`python-select.yml` (imported by `run.yml`) picks the Python of the target that the running ansible-core supports (2.16:
+2.7 and 3.6 - 3.12, from 2.17: >= 3.9) and sets `ansible_python_interpreter`, because the default discovery takes
+`/usr/bin/python3`, which is Python 3.4 / 3.5 on Raspbian 8 / 9. Python 3.4 and 3.5 do not work with any ansible-core:
+such a host needs an installed `python2.7`.
 
 ## Usage without Eclipse SLM
 

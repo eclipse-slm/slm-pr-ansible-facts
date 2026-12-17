@@ -1,0 +1,35 @@
+---
+# Picks a Python of the target that the modules of the running ansible-core support and sets ansible_python_interpreter
+# for the host: ansible-core 2.16 (legacy execution environment) runs on Python 2.7 and 3.6 - 3.12, from 2.17 on the
+# targets need Python >= 3.9. The default discovery takes /usr/bin/python3, which is Python 3.4 (Raspbian 8) or 3.5
+# (Raspbian 9) on old devices. `raw` needs no Python on the target. An ansible_python_interpreter set by the inventory
+# is kept.
+- name: Python of the targets
+  hosts: ssh
+  gather_facts: false
+  tasks:
+    - name: Set the Python versions that this ansible-core supports on a target
+      ansible.builtin.set_fact:
+        select_allow_27: "{{ ansible_version.full is version('2.17', '<') }}"
+        select_min: "{{ '3.6' if ansible_version.full is version('2.17', '<') else '3.9' }}"
+        select_max: "{{ '3.12' if ansible_version.full is version('2.17', '<') else '3.99' }}"
+      when: ansible_python_interpreter is not defined
+
+    - name: Find a Python on the target that this ansible-core supports
+      ansible.builtin.raw: |
+        for p in python3.14 python3.13 python3.12 python3.11 python3.10 python3.9 python3.8 python3.7 python3.6 python2.7 python3 python; do
+          c=$(command -v "$p" 2>/dev/null) || continue
+          if "$c" -c 'import sys; v = sys.version_info[:2]; sys.exit(0 if ({{ 'v == (2, 7) or ' if select_allow_27 | bool else '' }}({{ select_min.split('.') | join(', ') }}) <= v <= ({{ select_max.split('.') | join(', ') }})) else 1)' >/dev/null 2>&1; then
+            echo "$c"; exit 0
+          fi
+        done
+        echo "no supported Python found (ansible-core {{ ansible_version.full }} needs {{ '2.7 or ' if select_allow_27 | bool else '' }}{{ select_min }} - {{ select_max }})" >&2
+        exit 1
+      register: select_python
+      changed_when: false
+      when: ansible_python_interpreter is not defined
+
+    - name: Use it
+      ansible.builtin.set_fact:
+        ansible_python_interpreter: "{{ select_python.stdout_lines | last | trim }}"
+      when: select_python is not skipped
