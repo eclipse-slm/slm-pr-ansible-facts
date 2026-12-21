@@ -52,7 +52,9 @@ Two execution environments run the same playbook `run.yml` (`images` of the acti
 
 Which one runs for a device is decided by Resource Management from the submodel `TargetRuntime` of the resource, written
 by the second profiler `target-runtime` (`profiler-probe.json`, playbook `probe.yml`, register it like `profiler.json`
-with the file path `profiler-probe.json`). The probe runs first on every new resource with an SSH access and only uses
+with the file path `profiler-probe.json`). With `"runOn": ["REMOTE_ACCESS_ADDED"]` Resource Management starts the probe
+by itself whenever a remote access is added to a resource, so it runs first on every new resource with an SSH access
+(and on request: `POST /resources/{id}/target-runtime/probe`, or when a job needs the result). It only uses
 `raw`, so it needs no Python on the target and runs in the default image: it lists the Python interpreters with their
 versions (`python_interpreters`, `python_versions`), the operating system (`os_id`, `os_version_id`, `os_pretty_name`),
 `architecture`, `init_system` and `systemd_version`.

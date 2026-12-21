@@ -2,6 +2,9 @@
   "id": "5f0c2a4e-6d34-4a53-9b0b-0b7d1f6a3c21",
   "name": "target-runtime",
   "playbookContract": "1.0",
+  "runOn": [
+    "REMOTE_ACCESS_ADDED"
+  ],
   "action": {
     "actionClass": "AnsibleAction",
     "actionType": "RUN",
